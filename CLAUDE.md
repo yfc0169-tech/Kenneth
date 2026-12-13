@@ -22,3 +22,6 @@ A book is `{id, name, lessons:[...]}`. Lesson ids must be unique across all book
 1. Change the cache name `C` in `sw.js` (e.g. `kenneth-<new hash>`) so installed iPads pick up the update.
 2. Test locally (`python3 -m http.server`, open in a Playwright iPad device; `#autotest` marks correct answers).
 3. Commit and push to `main`; Pages redeploys in ~1 minute. iPads update next time the app opens online.
+
+## Star shop
+The 🎁 商店 (sticker capsules, mascot hats, parent-confirmed reward coupons) lives in `tools/shop.js` and is inlined into `index.html` in a `<script>` block (search `window.SHOP=`). Its state is in localStorage key `kenneth.shop`; stars stay in `kenneth.v1`. The parent gate is a 2-digit × 2-digit multiplication.
