@@ -260,7 +260,7 @@ const mastery=L=>{const it=L.items;return it.length?it.filter(x=>{const s=st(x);
 // ---------- speech & sound ----------
 let AC;
 function tone(ok){
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'&&AC.resume)AC.resume();const t=AC.currentTime;
     (ok?[660,880,1320]:[300,220]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.09);g.gain.exponentialRampToValueAtTime(ok?.22:.07,t+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.2);o.connect(g).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.25)})
   }catch(e){}
 }
@@ -269,7 +269,9 @@ function pickVoices(){try{const vs=speechSynthesis.getVoices();
   const zh=vs.filter(v=>/^zh[-_](CN|Hans)/i.test(v.lang));V.zh=zh.find(x=>/Tingting|Ting-Ting|婷婷|Lili|Meijia|Xiaoxiao|Google 普通话/i.test(x.name))||zh[0];
   const en=vs.filter(v=>/^en[-_]US/i.test(v.lang));V.en=en.find(x=>/Samantha|Ava|Allison|Google US/i.test(x.name))||en[0];}catch(e){}}
 try{pickVoices();speechSynthesis.onvoiceschanged=pickVoices}catch(e){}
-function say(t,lang){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'zh-CN';u.rate=lang==='en'?.8:.75;if(V[lang])u.voice=V[lang];speechSynthesis.speak(u)}catch(e){}}
+function say(t,lang){try{const ss=speechSynthesis;if(!V.zh&&!V.en)pickVoices();
+  const go=()=>{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'zh-CN';u.rate=lang==='en'?.8:.75;u.volume=1;if(V[lang])u.voice=V[lang];ss.speak(u);if(ss.paused)ss.resume()};
+  if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,80)}else go()}catch(e){}}
 const sayIt=it=>it.m?say(it.say,'zh'):it.c?say(it.words[0]?`${it.c}，${it.words[0]}的${it.c}`:it.c,'zh'):say(it.en,'en');
 function hush(){try{speechSynthesis.cancel()}catch(e){}}
 
@@ -689,9 +691,9 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 
-(function(){let u=false;function unlock(){if(u)return;u=true;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
- try{const x=new SpeechSynthesisUtterance(' ');x.volume=0;speechSynthesis.speak(x)}catch(e){}}
- addEventListener('pointerdown',unlock,{capture:true});addEventListener('touchend',unlock,{capture:true})})();
+(function(){let sp=false;function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'){AC.resume&&AC.resume();const o=AC.createOscillator(),g=AC.createGain();g.gain.value=0;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.05)}}catch(e){}
+ if(!sp){sp=true;try{const x=new SpeechSynthesisUtterance(' ');x.volume=0;speechSynthesis.speak(x)}catch(e){}}}
+ ['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,{capture:true}))})();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
