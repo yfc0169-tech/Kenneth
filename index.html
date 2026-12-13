@@ -152,6 +152,7 @@ input[type=text]{min-height:44px;border-radius:14px;border:2px solid var(--line)
 .eq{font-size:clamp(40px,9vw,64px);font-family:Nunito,sans-serif;font-weight:900;margin:6px 0}
 .cmp{display:flex;gap:40px;justify-content:center;font-size:clamp(56px,12vw,90px);font-family:Nunito,sans-serif;font-weight:900}
 .opts .num{font-size:clamp(34px,7vw,48px);font-family:Nunito,sans-serif;font-weight:900}
+.opts .word{font-size:clamp(26px,5vw,34px);font-family:inherit}
 .opts .shape{font-size:clamp(44px,9vw,60px)}
 .match .ml{font-size:20px}
 </style>
@@ -216,6 +217,7 @@ function pyOf(c,words){
 }
 const ZHN=['零','一','二','三','四','五','六','七','八','九','十'];
 const PICS=['🍎','🍓','⭐','🐟','🎈','🐥','🍪','🌸','🚗','🐞'];
+const SOLIDS=[['长方体','📦'],['正方体','🎲'],['圆柱','🥫'],['球','⚽']];
 const SHAPES=[['圆形','⚪'],['正方形','🟦'],['三角形','🔺'],['星形','⭐'],['心形','❤️'],['菱形','🔷']];
 function mathItems(L){
   const out=[],add=(id,o)=>out.push(Object.assign({k:'ma:'+L.id+':'+id,m:true},o));
@@ -235,7 +237,40 @@ function mathItems(L){
     const chosen=L.max<=5?ps:ps.filter((p,i)=>p[0]>5&&i%2===0).slice(0,12);
     chosen.forEach(([x,y])=>{const pic=PICS[(x*2+y)%PICS.length];
       add(x+'-'+y,{q:`<div class="eq">${x} − ${y} = ?</div><div class="cnt" style="font-size:clamp(26px,5vw,38px)">${row(x,pic,y)}</div>`,ask:'还剩几个？',qsay:`${ZHN[x]}减${ZHN[y]}等于几？`,a:String(x-y),say:`${ZHN[x]}减${ZHN[y]}等于${ZHN[x-y]}`,left:`${x} − ${y}`,line:`${x} − ${y} = ${x-y}`,min:0,max:L.max})})}
-  if(L.kind==='shape')SHAPES.forEach(([n,e],i)=>add(i,{q:`<div class="mid kai" style="font-size:44px">${n}</div>`,ask:`哪个是${n}？`,qsay:`哪个是${n}？`,a:e,say:n,left:n,line:`${n} ${e}`,cls:'shape',pool:SHAPES.map(x=>x[1])}));
+  if(L.kind==='shape')(L.set==='solid'?SOLIDS:SHAPES).forEach(([n,e],i,A)=>add(i,{q:`<div class="mid kai" style="font-size:44px">${n}</div>`,ask:`哪个是${n}？`,qsay:`哪个是${n}？`,a:e,say:n,left:n,line:`${n} ${e}`,cls:'shape',pool:A.map(x=>x[1])}));
+  const NUM=n=>n<=10?ZHN[n]:n<20?'十'+(n%10?ZHN[n%10]:''):ZHN[Math.floor(n/10)]+'十'+(n%10?ZHN[n%10]:'');
+  const W=o=>Object.assign({cls:'word'},o);
+  if(L.kind==='pos'){const P=[['🐱','🐶','小猫','小狗'],['🐰','🐻','小兔','小熊'],['🍎','🍌','苹果','香蕉'],['🚗','🚌','小汽车','公共汽车'],['🐥','🐟','小鸡','小鱼'],['⭐','🌙','星星','月亮'],['🐼','🐵','熊猫','猴子'],['🎈','🎁','气球','礼物']];
+    P.forEach(([a,b,an,bn],i)=>{const d=['左','右','上','下'][i%4];
+      const q=d==='左'?`<div class="cnt">${a}　${b}</div>`:d==='右'?`<div class="cnt">${b}　${a}</div>`:d==='上'?`<div class="cnt" style="line-height:1.1">${a}<br>${b}</div>`:`<div class="cnt" style="line-height:1.1">${b}<br>${a}</div>`;
+      add(i,W({q,ask:`${an}在${bn}的哪边？`,qsay:`${an}在${bn}的哪边？`,a:d+'边',opts:i%4<2?['左边','右边']:['上边','下边'],say:`${an}在${bn}的${d}边`,left:q.replace('class="cnt"','class="cnt" style="font-size:30px"'),line:`${an}在${bn}的${d}边`}))})}
+  if(L.kind==='more')[['🍎',5,'🍌',3],['🐥',2,'🐟',4],['⭐',6,'🌸',4],['🚗',3,'🎈',5],['🐞',4,'🍪',1],['🐟',7,'🐥',5],['🎈',2,'⭐',3],['🌸',5,'🍓',6]].forEach(([a,x,b,y],i)=>{const m=x>y?a:b;
+    add(i,{q:`<div class="cnt" style="font-size:clamp(28px,5vw,40px)">${row(x,a)}<br>${row(y,b)}</div>`,ask:'哪个多？',qsay:'哪一种多？',a:m,opts:[a,b],cls:'shape',say:`${x>y?NUM(x):NUM(y)}比${x>y?NUM(y):NUM(x)}多`,left:`${a}×${x}　${b}×${y}`,line:`${a}${x} 个，${b}${y} 个`})});
+  if(L.kind==='teen'){for(let n=11;n<=20;n++){const t=Math.floor(n/10),o=n%10,bar='<span style="display:inline-block;background:#ffb347;border-radius:6px;padding:0 6px;font-size:22px;vertical-align:middle">🟧×10</span>';
+    const q=n%2?`<div class="eq">${t}个十和${o}个一</div><div class="cnt" style="font-size:28px">${t===2?bar+' '+bar:bar} ${'🟧'.repeat(o)}</div>`:`<div class="eq">${n} 里面有几个一？</div><div class="mid" style="font-size:20px">（${n} 里面有 1 个十）</div>`;
+    const a=n%2||n===20?n:o; const qa=n===20?`<div class="eq">2个十是几？</div><div class="cnt" style="font-size:28px">${bar} ${bar}</div>`:q;
+    add(n,{q:qa,ask:n%2||n===20?'是几？':'有几个一？',qsay:n%2?`${t}个十和${NUM(o)}个一是几？`:n===20?'两个十是几？':`${NUM(n)}里面有几个一？`,a:String(a),say:n%2||n===20?`${n===20?'两个十':t+'个十和'+NUM(o)+'个一'}是${NUM(n)}`:`${NUM(n)}里面有一个十和${NUM(o)}个一`,left:n%2||n===20?`${t}个十${o?'和'+o+'个一':''}`:`${n} 里有几个一`,line:n%2||n===20?`${t}个十${o?'和'+o+'个一':''}是 ${n}`:`${n} 里面有 1 个十和 ${o} 个一`,min:n%2||n===20?10:0,max:20})}}
+  if(L.kind==='add20')[[9,2],[9,5],[9,7],[8,3],[8,6],[8,5],[7,4],[7,6],[6,5],[6,8],[5,7],[4,9],[3,8],[2,9]].forEach(([x,y])=>
+    add(x+'+'+y,{q:`<div class="eq">${x} + ${y} = ?</div><div class="mid" style="font-size:20px">想一想：先凑成 10</div>`,ask:'等于几？',qsay:`${NUM(x)}加${NUM(y)}等于几？`,a:String(x+y),say:`${NUM(x)}加${NUM(y)}等于${NUM(x+y)}`,left:`${x} + ${y}`,line:`${x} + ${y} = ${x+y}`,min:10,max:18}));
+  if(L.kind==='sub20')[[11,2],[11,5],[12,3],[12,7],[13,4],[13,8],[14,5],[14,9],[15,6],[15,8],[16,7],[17,9],[18,9],[12,9]].forEach(([x,y])=>
+    add(x+'-'+y,{q:`<div class="eq">${x} − ${y} = ?</div><div class="mid" style="font-size:20px">想一想：想加算减</div>`,ask:'等于几？',qsay:`${NUM(x)}减${NUM(y)}等于几？`,a:String(x-y),say:`${NUM(x)}减${NUM(y)}等于${NUM(x-y)}`,left:`${x} − ${y}`,line:`${x} − ${y} = ${x-y}`,min:1,max:10}));
+  if(L.kind==='clock'){const clk=h=>{const a=(h%12)*30*Math.PI/180,hx=50+24*Math.sin(a),hy=50-24*Math.cos(a);let t='';for(let k=1;k<=12;k++){const b=k*30*Math.PI/180;t+=`<text x="${50+38*Math.sin(b)}" y="${50-38*Math.cos(b)+4}" font-size="10" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800">${k}</text>`}
+      return `<svg viewBox="0 0 100 100" width="170" height="170" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#5b4fcf" stroke-width="4"/>${t}<line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="#333" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="14" stroke="#e8505b" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3.5" fill="#333"/></svg>`};
+    [1,2,3,4,5,6,7,8,9,10,11,12].forEach(h=>{const near=[h,(h%12)+1,((h+10)%12)+1,((h+5)%12)+1].map(x=>x+'时');
+      add(h,W({q:clk(h),ask:'现在是几时？',qsay:'现在是几时？',a:h+'时',opts:[...new Set(near)],say:`${NUM(h)}时`,left:clk(h).replace('width="170" height="170"','width="70" height="70"'),line:`${h}时（${h}:00）`}))})}
+  if(L.kind==='money')[['1元 = ? 角',10,'一元等于几角？','一元等于十角'],['1角 = ? 分',10,'一角等于几分？','一角等于十分'],['10角 = ? 元',1,'十角等于几元？','十角等于一元'],['5角 + 5角 = ? 元',1,'五角加五角等于几元？','五角加五角等于一元'],['2元 = ? 角',20,'两元等于几角？','两元等于二十角'],['1元 − 3角 = ? 角',7,'一元减三角等于几角？','一元减三角等于七角'],['3元 + 4元 = ? 元',7,'三元加四元等于几元？','三元加四元等于七元'],['1元5角 = ? 角',15,'一元五角等于几角？','一元五角等于十五角'],['8角 + 2角 = ? 元',1,'八角加两角等于几元？','八角加两角等于一元'],['50分 = ? 角',5,'五十分等于几角？','五十分等于五角'],['6角 + 3角 = ? 角',9,'六角加三角等于几角？','六角加三角等于九角'],['10元 − 5元 = ? 元',5,'十元减五元等于几元？','十元减五元等于五元']].forEach(([t,a,qs,sy],i)=>
+    add(i,{q:`<div class="cnt" style="font-size:34px">💴 🪙</div><div class="eq">${t}</div>`,ask:'等于多少？',qsay:qs,a:String(a),say:sy,left:t,line:t.replace('?',a),min:0,max:20}));
+  if(L.kind==='hundred'){[[3,5],[4,6],[7,2],[5,8],[9,1],[6,0]].forEach(([t,o])=>{const n=t*10+o;add('tc'+n,{q:`<div class="eq">${t}个十和${o}个一</div>`,ask:'是几？',qsay:`${NUM(t)}个十和${NUM(o)}个一是几？`,a:String(n),say:`${NUM(t)}个十和${NUM(o)}个一是${NUM(n)}`,left:`${t}个十${o?'和'+o+'个一':''}`,line:`${t}个十${o?'和'+o+'个一':''}是 ${n}`,min:10,max:99})});
+    [57,83,26].forEach(n=>add('hm'+n,{q:`<div class="eq">${n} 里面有几个十？</div>`,ask:'有几个十？',qsay:`${NUM(n)}里面有几个十？`,a:String(Math.floor(n/10)),say:`${NUM(n)}里面有${NUM(Math.floor(n/10))}个十`,left:`${n} 里有几个十`,line:`${n} 里面有 ${Math.floor(n/10)} 个十和 ${n%10} 个一`,min:1,max:9}));
+    [[20,30,40],[50,60,70],[45,46,47],[97,98,99]].forEach(a=>{const n=a[2]+a[2]-a[1];add('nx'+n,{q:`<div class="eq">${a.join('，')}，?</div>`,ask:'下一个是几？',qsay:'下一个是几？',a:String(n),say:a.map(NUM).join('，')+'，'+(n===100?'一百':NUM(n)),left:a.join(' ')+' ?',line:a.join('，')+'，'+n,min:10,max:100})})}
+  if(L.kind==='add100')[[30,20],[40,50],[20,7],[45,3],[62,5],[23,40],[51,30],[38,5],[46,7],[59,4],[27,6],[64,8]].forEach(([x,y])=>
+    add(x+'+'+y,{q:`<div class="eq">${x} + ${y} = ?</div>`,ask:'等于几？',qsay:`${NUM(x)}加${NUM(y)}等于几？`,a:String(x+y),say:`${NUM(x)}加${NUM(y)}等于${NUM(x+y)}`,left:`${x} + ${y}`,line:`${x} + ${y} = ${x+y}`,min:10,max:100}));
+  if(L.kind==='sub100')[[50,20],[90,40],[47,5],[68,3],[56,30],[85,40],[32,5],[41,6],[53,7],[60,8],[74,9],[25,8]].forEach(([x,y])=>
+    add(x+'-'+y,{q:`<div class="eq">${x} − ${y} = ?</div>`,ask:'等于几？',qsay:`${NUM(x)}减${NUM(y)}等于几？`,a:String(x-y),say:`${NUM(x)}减${NUM(y)}等于${NUM(x-y)}`,left:`${x} − ${y}`,line:`${x} − ${y} = ${x-y}`,min:1,max:99}));
+  if(L.kind==='pattern')[['🍎🍌🍎🍌🍎','🍌'],['🔴🔵🔴🔵🔴','🔵'],['⭐⭐🌙⭐⭐','🌙'],['🐱🐶🐶🐱🐶','🐶'],['🔺🟦⚪🔺🟦','⚪'],['🌸🌸🍀🌸🌸','🍀'],['🚗🚌🚗🚌🚗','🚌'],['🐥🐟🐞🐥🐟','🐞']].forEach(([sq,a],i)=>{const all=[...new Set([...sq.match(/\p{Extended_Pictographic}|./gu)])];
+    add(i,{q:`<div class="cnt" style="font-size:clamp(30px,6vw,46px)">${sq} ❓</div>`,ask:'下一个是什么？',qsay:'找规律，下一个是什么？',a,opts:[...new Set([a,...all,'🍪','🎈'])].slice(0,4),cls:'shape',say:'下一个是它',left:`<span style="font-size:24px">${sq}</span>`,line:`${sq} → ${a}`})});
+  if(L.kind==='odd')[[['🍎','🍌','🍇','🐶'],'🐶','它是动物，别的是水果'],[['🐱','🐰','🐻','🚗'],'🚗','它是车，别的是动物'],[['🚗','🚌','✈️','🍓'],'🍓','它是水果，别的是交通工具'],[['⚽','🏀','🎾','🐟'],'🐟','它是动物，别的是球'],[['✏️','📏','📕','🍪'],'🍪','它是吃的，别的是文具'],[['🌸','🌻','🌷','🎈'],'🎈','它是气球，别的是花'],[['👕','👖','👗','🍌'],'🍌','它是水果，别的是衣服'],[['🐟','🐬','🐙','🐔'],'🐔','它不住在水里']].forEach(([o,a,why],i)=>
+    add(i,{q:`<div class="cnt" style="font-size:clamp(34px,7vw,52px)">${o.join(' ')}</div>`,ask:'哪个不是同一类？',qsay:'哪个不是同一类？',a,opts:o,cls:'shape',say:why,left:`<span style="font-size:24px">${o.join('')}</span>`,line:`${a}：${why}`}));
   return out;
 }
 const cache={};
@@ -471,7 +506,7 @@ function match(L){
     const left=shuffle(ws),right=shuffle(ws);let sel=null,done=0,miss=0;
     app.innerHTML=`<div class="panel">${top('连一连')}<p class="note center">先点左边的题目，再点右边的答案</p>
       <div class="match"><div>${left.map((x,j)=>`<button data-s="L" data-j="${j}" class="ml kai">${x.w.left}</button>`).join('')}</div>
-      <div>${right.map((x,j)=>`<button data-s="R" data-j="${j}" class="${x.w.cls==='shape'?'':'num'}" style="font-size:30px">${esc(x.w.a)}</button>`).join('')}</div></div><p class="msg" id="fb"></p></div>`;
+      <div>${right.map((x,j)=>`<button data-s="R" data-j="${j}" class="${x.w.cls==='shape'?'':x.w.cls==='word'?'kai':'num'}" style="font-size:30px">${esc(x.w.a)}</button>`).join('')}</div></div><p class="msg" id="fb"></p></div>`;
     bindBack();
     app.querySelectorAll('.match button').forEach(b=>b.onclick=()=>{
       const side=b.dataset.s,x=(side==='L'?left:right)[b.dataset.j];
